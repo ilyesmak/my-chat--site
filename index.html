@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>my chat</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      direction: rtl;
+      background-color: #191a1a;
+      background-image: linear-gradient(0deg, transparent 24%, rgba(114,114,114,0.3) 25%, rgba(114,114,114,0.3) 26%, transparent 27%, transparent 74%, rgba(114,114,114,0.3) 75%, rgba(114,114,114,0.3) 76%, transparent 77%, transparent),
+                        linear-gradient(90deg, transparent 24%, rgba(114,114,114,0.3) 25%, rgba(114,114,114,0.3) 26%, transparent 27%, transparent 74%, rgba(114,114,114,0.3) 75%, rgba(114,114,114,0.3) 76%, transparent 77%, transparent);
+      background-size: 55px 55px;
+    }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .box {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      width: 90%;
+      max-width: 430px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+    input, button, .insta-button {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    #messages {
+      background: #f4f4f4;
+      height: 240px;
+      overflow-y: auto;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 8px;
+      text-align: right;
+    }
+
+    .msg {
+      background: #e0e0e0;
+      padding: 8px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .msg img.avatar {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      margin: 5px 0;
+    }
+
+    .msg img.content-img {
+      max-width: 100%;
+      margin-top: 5px;
+      border-radius: 8px;
+      cursor: zoom-in;
+    }
+
+    .profile-img {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-bottom: 10px;
+    }
+
+    #insta-button {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 999;
+      background: transparent;
+      padding: 5px 15px;
+      display: flex;
+      align-items: center;
+      font-size: 17px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid black;
+      border-radius: 25px;
+      outline: none;
+      overflow: hidden;
+      color: black;
+      transition: color 0.3s 0.1s ease-out;
+      text-align: center;
+    }
+
+    #insta-button span {
+      margin: 10px;
+    }
+
+    #insta-button::before {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      margin: auto;
+      content: "";
+      border-radius: 50%;
+      display: block;
+      width: 20em;
+      height: 20em;
+      left: -5em;
+      transition: box-shadow 0.5s ease-out;
+      z-index: -1;
+    }
+
+    #insta-button:hover {
+      color: #ffffffc0;
+      border: 1px solid black;
+    }
+
+    #insta-button:hover::before {
+      box-shadow: inset 0 0 0 10em black;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="box" id="login-box">
+      <h2>تسجيل الدخول</h2>
+      <input type="text" id="login-name" placeholder="اكتب اسمك">
+      <input type="file" id="login-avatar" accept="image/*">
+      <button onclick="login()">دخول</button>
+    </div>
+
+    <div class="box" id="chat-box" style="display:none;">
+      <img id="user-avatar" class="profile-img">
+      <h2 id="user-name"></h2>
+      <input type="text" id="message" placeholder="اكتب رسالة...">
+      <input type="file" id="image-upload" accept="image/*">
+      <button onclick="sendMessage()">إرسال</button>
+      <a id="insta-button" href="https://www.instagram.com/ilyesmak8/" target="_blank">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+          class="bi bi-instagram" viewBox="0 0 16 16">
+          <path d="M8 0C5.829 0 5.556.01 4.703.048 ..."></path>
+        </svg>
+        <span>Instagram</span>
+      </a>
+      <div id="messages"></div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCg9_SMbX9uhOjGFauz9G86UwWRow7KBFU",
+      authDomain: "chat-app-7dbe6.firebaseapp.com",
+      databaseURL: "https://chat-app-7dbe6-default-rtdb.firebaseio.com",
+      projectId: "chat-app-7dbe6",
+      storageBucket: "chat-app-7dbe6.appspot.com",
+      messagingSenderId: "636065319741",
+      appId: "1:636065319741:web:0e0b7485876222e278d354"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    window.onload = () => {
+      const name = localStorage.getItem("username");
+      const avatar = localStorage.getItem("avatar");
+      if (name && avatar) {
+        showChat(name, avatar);
+      }
+    };
+
+    function login() {
+      const name = document.getElementById("login-name").value.trim();
+      const file = document.getElementById("login-avatar").files[0];
+      if (!name || !file) return alert("أدخل الاسم والصورة");
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const avatarURL = e.target.result;
+        localStorage.setItem("username", name);
+        localStorage.setItem("avatar", avatarURL);
+        showChat(name, avatarURL);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function showChat(name, avatar) {
+      document.getElementById("login-box").style.display = "none";
+      document.getElementById("chat-box").style.display = "block";
+      document.getElementById("user-name").textContent = name;
+      document.getElementById("user-avatar").src = avatar;
+
+      db.ref("messages").off();
+      db.ref("messages").on("child_added", function(snapshot) {
+        const msg = snapshot.val();
+        const div = document.createElement("div");
+        div.className = "msg";
+        div.innerHTML = `
+          <strong>${msg.username}</strong><br>
+          <img src="${msg.avatar}" class="avatar"><br>
+          ${msg.message || ''}
+          ${msg.image ? `<img src="${msg.image}" class="content-img" onclick="enlarge(this)">` : ""}
+        `;
+        document.getElementById("messages").appendChild(div);
+      });
+    }
+
+    function sendMessage() {
+      const message = document.getElementById("message").value.trim();
+      const imageFile = document.getElementById("image-upload").files[0];
+      const username = localStorage.getItem("username");
+      const avatar = localStorage.getItem("avatar");
+
+      if (!message && !imageFile) return;
+
+      if (imageFile) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const imageURL = e.target.result;
+          db.ref("messages").push({ username, avatar, message, image: imageURL });
+          document.getElementById("message").value = "";
+          document.getElementById("image-upload").value = "";
+        };
+        reader.readAsDataURL(imageFile);
+      } else {
+        db.ref("messages").push({ username, avatar, message });
+        document.getElementById("message").value = "";
+      }
+    }
+
+    function enlarge(img) {
+      const win = window.open();
+      win.document.write(`<img src="${img.src}" style="width:100%;">`);
+    }
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+  sessionStorage.clear();
+  location.reload(); // أو location.href = "login.html" حسب صفحتك
+});
+
+  </script>
+</body>
+</html>
